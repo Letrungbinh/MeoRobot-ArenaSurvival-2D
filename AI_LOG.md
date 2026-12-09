@@ -258,6 +258,14 @@
       - Phát hành thành công bản chơi trực tuyến tại https://letrungbinh.itch.io/meo-rb-dai-chien-zombie và cập nhật đường dẫn vào `README.md`, bổ sung `*.slnx` vào `.gitignore`.
     - `[Lưu ý cấu hình trong Unity Inspector]` Đóng gói sẵn bằng 1 click qua **`Tools → ArenaSurvival → 2. Build WebGL & Package itch.io ZIP`**.
 
+34. **Virtual Joystick nổi (Chuột/Cảm ứng song song WASD) & Nhạc nền điện tử tự tạo (Procedural BGM) (`VirtualJoystick.cs`, `PlayerController.cs`, `SoundManager.cs`, `HUDManager.cs`, `ArenaJoystickAndBgmBuilder.cs`)**
+    - `[Mục tiêu]` Hoàn thiện trải nghiệm Hybrid Casual 1 tay chuẩn *Survivor.io* (hỗ trợ kéo chuột trái / cảm ứng song song WASD) và bổ sung vòng lặp nhạc nền điện tử nhẹ 0 KB file ngoài kèm thanh chỉnh & nút bật/tắt tách riêng với SFX.
+    - `[Code/Tính năng đã tạo]`
+      - `VirtualJoystick.cs` & `PlayerController.cs`: Floating Dynamic Joystick ẩn khi không chạm, xuất hiện ngay vị trí nhấn chuột/chạm tay trên sân đấu (đặt dưới lớp các nút HUD/Modal để không xung đột UI), tự bám theo tay khi kéo vượt bán kính (`dynamicOriginFollow`), tự ngắt sạch khi Pause/Lên cấp, chạy song song hoàn hảo với bàn phím WASD/Mũi tên.
+      - `SoundManager.cs`: tổng hợp vòng lặp nhạc nền Synthwave 8 ô nhịp (16 giây, 120 BPM, 4 lớp: Synth Bass + Bell Arpeggio + Arcade Lead + Drum Groove mềm) bằng `AudioClip.Create`, tách riêng `AudioSource` lặp vô tận, tự giảm âm lượng khi ở Sảnh/Pause, tự mở khóa WebGL autoplay ở thao tác đầu tiên và lưu độc lập `ArenaSurvival_BGMVol` + `ArenaSurvival_BGMEnabled` trong `PlayerPrefs`.
+      - `HUDManager.cs` & `ArenaJoystickAndBgmBuilder.cs`: tool 1-click **`Tools → ArenaSurvival → Add Virtual Joystick & BGM Controls`** dựng sprite `UI_JoystickRing.png` / `UI_JoystickKnob.png`, lắp `VirtualJoystickZone` vào `HUDCanvas`, nâng cấp bảng `ÂM THANH` ở Sảnh chờ và Menu `TẠM DỪNG` với 2 thanh trượt riêng **`NHẠC NỀN`** + **`HIỆU ỨNG`** cùng nút **`TẮT/BẬT NHẠC NỀN`**, **`TẮT/BẬT HIỆU ỨNG`** & **`THỬ SFX`**.
+    - `[Lưu ý cấu hình trong Unity Inspector]` Tắt Play Mode → chuyển sang Unity chờ compile → bấm **`Tools → ArenaSurvival → Add Virtual Joystick & BGM Controls`** → bấm Play kiểm tra kéo chuột trái điều khiển & nghe nhạc nền, sau đó có thể build lại WebGL cập nhật lên itch.io & push GitHub.
+
 ---
 
 ## Nhật ký Lỗi gặp phải & Cách tự sửa (Issues & Fixes)

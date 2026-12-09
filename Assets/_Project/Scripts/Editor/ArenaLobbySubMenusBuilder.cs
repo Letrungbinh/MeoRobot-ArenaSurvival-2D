@@ -253,7 +253,7 @@ namespace ArenaSurvival.Editor
             CreateGuideSection(
                 card, "GuideControls", -96f, 94f, AccentCyan,
                 "1. ĐIỀU KHIỂN CƠ BẢN",
-                "Dùng phím WASD hoặc Phím mũi tên để di chuyển né Zombie. Mèo Robot tự động ngắm & bắn mục tiêu gần nhất. Nhấn ESC hoặc P để tạm dừng trận đấu.",
+                "Dùng WASD / Phím mũi tên HOẶC giữ kéo chuột trái / chạm màn hình (Joystick ảo) để di chuyển né Zombie. Mèo Robot tự động ngắm & bắn mục tiêu gần nhất. Nhấn ESC / P để tạm dừng.",
                 roundedSprite, font);
 
             CreateGuideSection(

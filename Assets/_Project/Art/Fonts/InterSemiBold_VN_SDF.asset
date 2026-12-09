@@ -1292,6 +1292,14 @@ MonoBehaviour:
       m_LigatureGlyphID: 2451
     - m_ComponentGlyphIDs: 210000007c070000u
       m_LigatureGlyphID: 2422
+    - m_ComponentGlyphIDs: 39000000e0020000u
+      m_LigatureGlyphID: 1393
+    - m_ComponentGlyphIDs: 39000000c2020000u
+      m_LigatureGlyphID: 1391
+    - m_ComponentGlyphIDs: 390000007d070000u
+      m_LigatureGlyphID: 2500
+    - m_ComponentGlyphIDs: 390000007c070000u
+      m_LigatureGlyphID: 2076
     m_GlyphPairAdjustmentRecords:
     - m_FirstAdjustmentRecord:
         m_GlyphIndex: 4

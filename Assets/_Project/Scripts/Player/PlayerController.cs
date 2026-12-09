@@ -109,8 +109,9 @@ namespace ArenaSurvival
 
         private Vector2 ReadMoveInput()
         {
-#if ENABLE_INPUT_SYSTEM
             Vector2 input = Vector2.zero;
+
+#if ENABLE_INPUT_SYSTEM
             Keyboard keyboard = Keyboard.current;
 
             if (keyboard != null)
@@ -129,13 +130,21 @@ namespace ArenaSurvival
                     input = stick;
                 }
             }
+#elif ENABLE_LEGACY_INPUT_MANAGER
+            input = new Vector2(Input.GetAxisRaw("Horizontal"), Input.GetAxisRaw("Vertical"));
+#endif
+
+            // Parallel Mouse-Drag / Touch Virtual Joystick (Survivor.io one-hand feel!)
+            if (input.sqrMagnitude < 0.001f)
+            {
+                Vector2 joy = VirtualJoystick.ActiveDirection;
+                if (joy.sqrMagnitude > 0.001f)
+                {
+                    input = joy;
+                }
+            }
 
             return input;
-#elif ENABLE_LEGACY_INPUT_MANAGER
-            return new Vector2(Input.GetAxisRaw("Horizontal"), Input.GetAxisRaw("Vertical"));
-#else
-            return Vector2.zero;
-#endif
         }
 
         private void UpdateVisualFacing()

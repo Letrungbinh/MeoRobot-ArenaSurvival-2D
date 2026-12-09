@@ -14,13 +14,25 @@ namespace ArenaSurvival
         [Range(0f, 1f)]
         [SerializeField] private float masterSfxVolume = 0.45f;
 
+        [Range(0f, 1f)]
+        [SerializeField] private float masterBgmVolume = 0.35f;
+
+        [SerializeField] private bool bgmEnabled = true;
+
         private const string SfxVolumePrefKey = "ArenaSurvival_SFXVol";
+        private const string BgmVolumePrefKey = "ArenaSurvival_BGMVol";
+        private const string BgmEnabledPrefKey = "ArenaSurvival_BGMEnabled";
         private const int SampleRate = 22050;
 
         private AudioSource _sfxSource;
+        private AudioSource _bgmSource;
         private float _pauseDuckScale = 1f;
+        private float _bgmDuckScale = 1f;
 
         public float MasterSfxVolume => masterSfxVolume;
+        public float MasterBgmVolume => masterBgmVolume;
+        public bool IsBgmEnabled => bgmEnabled;
+        private AudioClip _bgmClip;
         private AudioClip _shootClip;
         private AudioClip _hitClip;
         private AudioClip _enemyDeathClip;
@@ -49,23 +61,93 @@ namespace ArenaSurvival
 
             Instance = this;
             masterSfxVolume = Mathf.Clamp01(PlayerPrefs.GetFloat(SfxVolumePrefKey, masterSfxVolume));
+            masterBgmVolume = Mathf.Clamp01(PlayerPrefs.GetFloat(BgmVolumePrefKey, masterBgmVolume));
+            bgmEnabled = PlayerPrefs.GetInt(BgmEnabledPrefKey, bgmEnabled ? 1 : 0) == 1;
 
             _sfxSource = gameObject.AddComponent<AudioSource>();
             _sfxSource.playOnAwake = false;
             _sfxSource.spatialBlend = 0f;
 
+            _bgmSource = gameObject.AddComponent<AudioSource>();
+            _bgmSource.playOnAwake = false;
+            _bgmSource.loop = true;
+            _bgmSource.spatialBlend = 0f;
+
             SynthesizeAllClips();
+            _bgmClip = CreateProceduralSynthwaveBgm("BGM_CyberCatStreetLoop");
+            _bgmSource.clip = _bgmClip;
+            UpdateBgmSourceVolume();
+        }
+
+        private void Start()
+        {
+            EnsureBgmPlaying();
+        }
+
+        public void EnsureBgmPlaying()
+        {
+            if (_bgmSource == null || _bgmClip == null) return;
+            UpdateBgmSourceVolume();
+
+            if (bgmEnabled && masterBgmVolume > 0.005f)
+            {
+                if (!_bgmSource.isPlaying)
+                {
+                    _bgmSource.Play();
+                }
+            }
+            else if (_bgmSource.isPlaying)
+            {
+                _bgmSource.Pause();
+            }
         }
 
         public void SetMasterVolume(float volume)
         {
             masterSfxVolume = Mathf.Clamp01(volume);
             PlayerPrefs.SetFloat(SfxVolumePrefKey, masterSfxVolume);
+            PlayerPrefs.Save();
+        }
+
+        public void SetBgmVolume(float volume)
+        {
+            masterBgmVolume = Mathf.Clamp01(volume);
+            if (masterBgmVolume > 0.005f && !bgmEnabled)
+            {
+                bgmEnabled = true;
+                PlayerPrefs.SetInt(BgmEnabledPrefKey, 1);
+            }
+
+            PlayerPrefs.SetFloat(BgmVolumePrefKey, masterBgmVolume);
+            PlayerPrefs.Save();
+            EnsureBgmPlaying();
+        }
+
+        public void SetBgmEnabled(bool enabled)
+        {
+            bgmEnabled = enabled;
+            PlayerPrefs.SetInt(BgmEnabledPrefKey, bgmEnabled ? 1 : 0);
+            PlayerPrefs.Save();
+            EnsureBgmPlaying();
+        }
+
+        public bool ToggleBgmEnabled()
+        {
+            SetBgmEnabled(!bgmEnabled);
+            return bgmEnabled;
         }
 
         public void SetPausedDucking(bool isPaused)
         {
             _pauseDuckScale = isPaused ? 0.5f : 1f;
+            _bgmDuckScale = isPaused ? 0.45f : 1f;
+            UpdateBgmSourceVolume();
+        }
+
+        private void UpdateBgmSourceVolume()
+        {
+            if (_bgmSource == null) return;
+            _bgmSource.volume = bgmEnabled ? (masterBgmVolume * _bgmDuckScale * 0.55f) : 0f;
         }
 
         private void OnDestroy()
@@ -177,6 +259,12 @@ namespace ArenaSurvival
 
         private void PlayClip(AudioClip clip, float volumeScale, float pitch)
         {
+            // Unlock WebGL BGM smoothly on any user-triggered SFX if autoplay was initially gated by browser
+            if (bgmEnabled && masterBgmVolume > 0.005f && _bgmSource != null && !_bgmSource.isPlaying)
+            {
+                _bgmSource.Play();
+            }
+
             if (_sfxSource == null || clip == null || masterSfxVolume <= 0.001f) return;
             _sfxSource.pitch = pitch;
             _sfxSource.PlayOneShot(clip, masterSfxVolume * _pauseDuckScale * volumeScale);
@@ -273,6 +361,193 @@ namespace ArenaSurvival
             int fromEnd = total - 1 - index;
             if (fromEnd < fadeSamples) return (float)fromEnd / fadeSamples;
             return 1f;
+        }
+
+        /// <summary>
+        /// Synthesizes a light, upbeat 16-second (8-bar @ 120 BPM) seamless retro-electronic BGM loop
+        /// in A minor (Am -> F -> C -> G) with warm synth bass, bell arpeggio, playful arcade lead, and soft drums.
+        /// Zero external audio files required — ideal for lightweight WebGL builds.
+        /// </summary>
+        private static AudioClip CreateProceduralSynthwaveBgm(string clipName)
+        {
+            const int totalSteps = 128; // 8 bars * 16 sixteenth-note steps @ 120 BPM = 16.0 seconds exact
+            const float stepSec = 0.125f;
+            int samplesPerStep = Mathf.RoundToInt(stepSec * SampleRate);
+            int totalSamples = totalSteps * samplesPerStep;
+            float[] mix = new float[totalSamples];
+
+            // Chord roots (MIDI notes): Am (2 bars), F (2 bars), C (2 bars), G (2 bars)
+            int[] bassRoots = { 45, 45, 41, 41, 48, 48, 43, 43 }; // A2, F2, C3, G2
+            int[][] arpChords =
+            {
+                new[] { 57, 60, 64, 69 }, // Am
+                new[] { 57, 60, 64, 69 },
+                new[] { 53, 57, 60, 65 }, // F
+                new[] { 53, 57, 60, 65 },
+                new[] { 60, 64, 67, 72 }, // C
+                new[] { 60, 64, 67, 72 },
+                new[] { 55, 59, 62, 67 }, // G
+                new[] { 55, 59, 62, 67 }
+            };
+
+            // Playful, melodic 8-bar lead (MIDI notes per 8th-note slot, 0 = rest, 64 slots total)
+            int[] leadMelody =
+            {
+                // Bar 1-2 (Am)
+                69, 0, 72, 76, 74, 0, 72, 0,
+                69, 0, 64, 67, 69, 0, 0,  0,
+                // Bar 3-4 (F)
+                65, 0, 69, 72, 74, 0, 72, 0,
+                69, 0, 65, 0,  0,  0, 0,  0,
+                // Bar 5-6 (C)
+                72, 0, 76, 79, 76, 0, 74, 0,
+                72, 0, 67, 72, 74, 0, 0,  0,
+                // Bar 7-8 (G -> resolves cleanly back to Am)
+                74, 0, 71, 74, 76, 0, 74, 71,
+                67, 0, 71, 0,  0,  0, 0,  0
+            };
+
+            uint noiseSeed = 0x5A17C321u;
+
+            // Layer 1: Warm pulsing 8th-note Synth Bass
+            for (int eighth = 0; eighth < 64; eighth++)
+            {
+                int bar = eighth / 8;
+                int root = bassRoots[bar];
+                int midi = (eighth % 2 == 1) ? root + 12 : root;
+                float freq = MidiToFreq(midi);
+                int start = eighth * samplesPerStep * 2;
+                int len = Mathf.RoundToInt(samplesPerStep * 1.85f);
+                float phase = 0f;
+
+                for (int j = 0; j < len && (start + j) < totalSamples; j++)
+                {
+                    float t = (float)j / len;
+                    phase += (2f * Mathf.PI * freq) / SampleRate;
+                    float env = Mathf.Min(1f, j / 90f) * Mathf.Exp(-t * 2.6f);
+                    float wave = Mathf.Sin(phase) * 0.78f + Mathf.Sin(phase * 2f) * 0.22f;
+                    mix[start + j] += wave * env * 0.26f;
+                }
+            }
+
+            // Layer 2: Soft sparkling 16th-note Bell Arpeggio
+            for (int step = 0; step < totalSteps; step++)
+            {
+                int bar = step / 16;
+                int[] chord = arpChords[bar];
+                int midi = chord[step % 4];
+                float freq = MidiToFreq(midi);
+                int start = step * samplesPerStep;
+                int len = Mathf.RoundToInt(samplesPerStep * 1.35f);
+                float phase = 0f;
+
+                for (int j = 0; j < len && (start + j) < totalSamples; j++)
+                {
+                    float t = (float)j / len;
+                    phase += (2f * Mathf.PI * freq) / SampleRate;
+                    float env = Mathf.Min(1f, j / 70f) * Mathf.Exp(-t * 4.4f);
+                    float tri = (2f / Mathf.PI) * Mathf.Asin(Mathf.Sin(phase));
+                    float wave = Mathf.Sin(phase) * 0.65f + tri * 0.35f;
+                    mix[start + j] += wave * env * 0.14f;
+                }
+            }
+
+            // Layer 3: Catchy Retro Arcade Lead Melody
+            for (int eighth = 0; eighth < leadMelody.Length; eighth++)
+            {
+                int midi = leadMelody[eighth];
+                if (midi <= 0) continue;
+
+                float baseFreq = MidiToFreq(midi);
+                int start = eighth * samplesPerStep * 2;
+                int len = Mathf.RoundToInt(samplesPerStep * 2.5f);
+                float phase = 0f;
+
+                for (int j = 0; j < len && (start + j) < totalSamples; j++)
+                {
+                    float t = (float)j / len;
+                    float vib = 1f + Mathf.Sin(j * (2f * Mathf.PI * 5.2f / SampleRate)) * 0.004f;
+                    phase += (2f * Mathf.PI * baseFreq * vib) / SampleRate;
+                    float attack = Mathf.Min(1f, j / 140f);
+                    float decay = Mathf.Exp(-t * 2.2f) * (1f - t * 0.35f);
+                    float tri = (2f / Mathf.PI) * Mathf.Asin(Mathf.Sin(phase));
+                    float wave = tri * 0.62f + Mathf.Sin(phase) * 0.28f + Mathf.Sin(phase * 2f) * 0.10f;
+                    mix[start + j] += wave * attack * decay * 0.19f;
+                }
+            }
+
+            // Layer 4: Light Electronic Drum Groove (Kick on 1 & 3, Soft Snare on 2 & 4, Crisp Off-beat Hi-Hat)
+            for (int step = 0; step < totalSteps; step++)
+            {
+                int stepInBar = step % 16;
+                int start = step * samplesPerStep;
+
+                if (stepInBar == 0 || stepInBar == 8)
+                {
+                    // Warm Kick
+                    int len = Mathf.RoundToInt(0.11f * SampleRate);
+                    float phase = 0f;
+                    for (int j = 0; j < len && (start + j) < totalSamples; j++)
+                    {
+                        float t = (float)j / len;
+                        float freq = Mathf.Lerp(132f, 44f, Mathf.Pow(t, 0.45f));
+                        phase += (2f * Mathf.PI * freq) / SampleRate;
+                        float env = Mathf.Exp(-t * 5.2f);
+                        mix[start + j] += Mathf.Sin(phase) * env * 0.30f;
+                    }
+                }
+                else if (stepInBar == 4 || stepInBar == 12)
+                {
+                    // Soft Snare
+                    int len = Mathf.RoundToInt(0.085f * SampleRate);
+                    float phase = 0f;
+                    float lp = 0f;
+                    for (int j = 0; j < len && (start + j) < totalSamples; j++)
+                    {
+                        float t = (float)j / len;
+                        phase += (2f * Mathf.PI * 195f) / SampleRate;
+                        noiseSeed = noiseSeed * 1664525u + 1013904223u;
+                        float n = ((noiseSeed >> 16) / 32768f) - 1f;
+                        lp = lp * 0.65f + n * 0.35f;
+                        float env = Mathf.Exp(-t * 6.5f);
+                        mix[start + j] += (Mathf.Sin(phase) * 0.35f + lp * 0.65f) * env * 0.17f;
+                    }
+                }
+                else if (stepInBar % 2 == 1 || stepInBar == 2 || stepInBar == 6 || stepInBar == 10 || stepInBar == 14)
+                {
+                    // Subtle Crisp Hi-Hat
+                    int len = Mathf.RoundToInt(0.028f * SampleRate);
+                    float prev = 0f;
+                    for (int j = 0; j < len && (start + j) < totalSamples; j++)
+                    {
+                        float t = (float)j / len;
+                        noiseSeed = noiseSeed * 1664525u + 1013904223u;
+                        float n = ((noiseSeed >> 16) / 32768f) - 1f;
+                        float hp = n - prev;
+                        prev = n;
+                        float accent = (stepInBar % 4 == 2) ? 0.085f : 0.042f;
+                        mix[start + j] += hp * Mathf.Exp(-t * 9f) * accent;
+                    }
+                }
+            }
+
+            // Soft saturation limiter + 6ms seamless loop edge fade
+            int loopFade = Mathf.Max(1, Mathf.FloorToInt(0.006f * SampleRate));
+            for (int i = 0; i < totalSamples; i++)
+            {
+                float x = mix[i];
+                float soft = x / (1f + 0.35f * Mathf.Abs(x));
+                mix[i] = Mathf.Clamp(soft * ComputeFadeEnvelope(i, totalSamples, loopFade), -0.95f, 0.95f);
+            }
+
+            var clip = AudioClip.Create(clipName, totalSamples, 1, SampleRate, false);
+            clip.SetData(mix, 0);
+            return clip;
+        }
+
+        private static float MidiToFreq(int midiNote)
+        {
+            return 440f * Mathf.Pow(2f, (midiNote - 69) / 12f);
         }
     }
 }

@@ -23,9 +23,10 @@ Prototype game Hybrid Casual thể loại **2D Top-down Arena Survival** (lấy 
    - 5 thẻ nâng cấp định nghĩa bằng `ScriptableObject` (*Bắn Siêu Tốc*, *Đạn Công Phá*, *Giày Siêu Tốc*, *Tim Bền Bỉ*, *Mắt Đại Bàng*), lên cấp tự tạm dừng (`Time.timeScale = 0`), bốc 3 thẻ không trùng bằng Fisher-Yates 0 GC.
    - Vật phẩm rơi trên đường: **Hộp Vũ Khí**, **Nam Châm** (hút toàn bộ ngọc EXP), **Khiên Bảo Vệ** (6 giây miễn sát thương & đẩy lùi Zombie), **Hộp Cứu Thương** (+35 Máu).
 5. **Sảnh chờ, Giao diện Tiếng Việt Chuẩn WebGL & Game Feel (`HUDManager.cs`, `CameraShake.cs`, `VFXManager.cs`, `SoundManager.cs`):**
-   - Sảnh chờ tách rõ 4 mục: **`CHƠI NGAY`**, **`KỶ LỤC`** (lưu `PlayerPrefs`), **`ÂM THANH`** (thanh trượt SFX đồng bộ với Menu Tạm dừng, nút tắt/bật & thử âm thanh) và **`HƯỚNG DẪN`**.
+   - Sảnh chờ tách rõ 4 mục: **`CHƠI NGAY`**, **`KỶ LỤC`** (lưu `PlayerPrefs`), **`ÂM THANH`** (thanh trượt tách riêng **Nhạc nền BGM** & **Hiệu ứng SFX** đồng bộ 2 chiều với Menu Tạm dừng, nút bật/tắt riêng & thử âm thanh) và **`HƯỚNG DẪN`**.
+   - **Điều khiển 1 tay chuẩn Hybrid Casual (`VirtualJoystick.cs`):** Hỗ trợ song song `WASD / Phím mũi tên` **và** giữ kéo chuột trái / chạm cảm ứng trên màn hình (Floating Virtual Joystick tự ẩn khi không chạm, tự bám theo tay khi kéo xa).
+   - **Nhạc nền & Hiệu ứng tổng hợp 100% bằng mã nguồn (`SoundManager.cs`):** Vòng lặp nhạc nền điện tử Synthwave 8 nhịp (`120 BPM`, `0 KB` file ngoài) kết hợp hiệu ứng SFX chiến đấu, tự mở khóa âm thanh WebGL trên lượt bấm đầu tiên và tự giảm âm lượng nhẹ khi vào Sảnh chờ/Tạm dừng.
    - Việt hóa 100% với Font SDF tạo từ **Inter-SemiBold** (SIL OFL 1.1, hỗ trợ đủ 134 ký tự tiếng Việt có dấu).
-   - Âm thanh tổng hợp bằng mã nguồn (`AudioClip.Create`), rung camera bằng `WaitForSecondsRealtime`, particle burst 0 GC và chữ nổi sát thương/EXP.
 
 ---
 
@@ -34,7 +35,7 @@ Prototype game Hybrid Casual thể loại **2D Top-down Arena Survival** (lấy 
 | Phím | Chức năng |
 |---|---|
 | `Space` / `Enter` hoặc **`CHƠI NGAY`** | Bắt đầu trận đấu từ Sảnh chờ |
-| `W A S D` / `Phím mũi tên` | Di chuyển Mèo Robot né Zombie & nhặt EXP / Vật phẩm / Vũ khí |
+| `W A S D` / `Phím mũi tên` **hoặc** `Giữ kéo Chuột trái / Chạm màn hình` | Di chuyển Mèo Robot bằng bàn phím hoặc **Virtual Joystick nổi** (1 tay chuẩn Hybrid Casual) |
 | Tự động | Toàn bộ vũ khí đã mở khóa (Đại Bác Khí, Súng Chùm, Tia Laser, Cầu Xoay) tự động tấn công đồng thời |
 | `ESC` / `P` hoặc nút `\|\|` | Tạm dừng trận đấu (Pause) / Đóng cửa sổ phụ ở Sảnh chờ |
 | `Chuột trái` | Chọn màn chơi, mở Kỷ lục / Âm thanh / Hướng dẫn, chọn thẻ nâng cấp |

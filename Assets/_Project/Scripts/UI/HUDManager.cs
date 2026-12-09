@@ -56,6 +56,8 @@ namespace ArenaSurvival
         [SerializeField] private Sprite[] lobbyEnemyAnimFrames;
         [SerializeField] private UnityEngine.UI.Slider lobbyVolumeSlider;
         [SerializeField] private TMP_Text lobbyVolumeText;
+        [SerializeField] private UnityEngine.UI.Slider lobbyBgmSlider;
+        [SerializeField] private TMP_Text lobbyBgmText;
         [SerializeField] private List<UnityEngine.UI.Button> lobbyStageButtons = new();
         [SerializeField] private List<UnityEngine.UI.Image> lobbyStageBorders = new();
 
@@ -73,6 +75,8 @@ namespace ArenaSurvival
         [SerializeField] private GameObject audioModalRoot;
         [SerializeField] private UnityEngine.UI.Button audioMuteButton;
         [SerializeField] private TMP_Text audioMuteButtonLabel;
+        [SerializeField] private UnityEngine.UI.Button audioBgmToggleButton;
+        [SerializeField] private TMP_Text audioBgmToggleButtonLabel;
         [SerializeField] private UnityEngine.UI.Button audioTestSfxButton;
         [SerializeField] private UnityEngine.UI.Button audioCloseButton;
         [SerializeField] private GameObject guideModalRoot;
@@ -97,6 +101,8 @@ namespace ArenaSurvival
         [SerializeField] private UnityEngine.UI.Button pauseLobbyButton;
         [SerializeField] private UnityEngine.UI.Slider pauseVolumeSlider;
         [SerializeField] private TMP_Text pauseVolumeText;
+        [SerializeField] private UnityEngine.UI.Slider pauseBgmSlider;
+        [SerializeField] private TMP_Text pauseBgmText;
 
         [Header("Top HUD — Timer, Wave & Kills")]
         [SerializeField] private TMP_Text timerText;
@@ -205,6 +211,7 @@ namespace ArenaSurvival
             WireButton(recordsResetButton, ResetBestRecords);
             WireButton(recordsCloseButton, CloseLobbySubModalsWithClick);
             WireButton(audioMuteButton, ToggleAudioMute);
+            WireButton(audioBgmToggleButton, ToggleBgmMute);
             WireButton(audioTestSfxButton, PlayTestAudioSfx);
             WireButton(audioCloseButton, CloseLobbySubModalsWithClick);
             WireButton(guideCloseButton, CloseLobbySubModalsWithClick);
@@ -226,6 +233,8 @@ namespace ArenaSurvival
 
             if (lobbyVolumeSlider != null) lobbyVolumeSlider.onValueChanged.AddListener(HandleVolumeSliderChanged);
             if (pauseVolumeSlider != null) pauseVolumeSlider.onValueChanged.AddListener(HandleVolumeSliderChanged);
+            if (lobbyBgmSlider != null) lobbyBgmSlider.onValueChanged.AddListener(HandleBgmSliderChanged);
+            if (pauseBgmSlider != null) pauseBgmSlider.onValueChanged.AddListener(HandleBgmSliderChanged);
 
             for (int i = 0; i < weaponSlotButtons.Count && i < AutoWeapon.WeaponCount; i++)
             {
@@ -322,6 +331,9 @@ namespace ArenaSurvival
             }
 
             SyncVolumeUI(SoundManager.Instance != null ? SoundManager.Instance.MasterSfxVolume : 0.45f);
+            SyncBgmUI(
+                SoundManager.Instance != null ? SoundManager.Instance.MasterBgmVolume : 0.35f,
+                SoundManager.Instance == null || SoundManager.Instance.IsBgmEnabled);
             UpdateKillCountDisplay();
             UpdateSurvivalClock(forceUpdate: true);
             RefreshWeaponHotbar();
@@ -345,7 +357,8 @@ namespace ArenaSurvival
         {
             _state = GameState.Lobby;
             Time.timeScale = 0f;
-            SoundManager.Instance?.SetPausedDucking(false);
+            SoundManager.Instance?.SetPausedDucking(true);
+            SoundManager.Instance?.EnsureBgmPlaying();
 
             if (lobbyPanelRoot != null) lobbyPanelRoot.SetActive(true);
             CloseAllLobbySubModals();
@@ -362,6 +375,7 @@ namespace ArenaSurvival
             _state = GameState.Playing;
             Time.timeScale = 1f;
             SoundManager.Instance?.SetPausedDucking(false);
+            SoundManager.Instance?.EnsureBgmPlaying();
 
             if (lobbyPanelRoot != null) lobbyPanelRoot.SetActive(false);
             CloseAllLobbySubModals();
@@ -442,6 +456,9 @@ namespace ArenaSurvival
             if (_state != GameState.Lobby) return;
             CloseAllLobbySubModals();
             SyncVolumeUI(SoundManager.Instance != null ? SoundManager.Instance.MasterSfxVolume : 0.45f);
+            SyncBgmUI(
+                SoundManager.Instance != null ? SoundManager.Instance.MasterBgmVolume : 0.35f,
+                SoundManager.Instance == null || SoundManager.Instance.IsBgmEnabled);
             SoundManager.Instance?.PlayUiClick();
             if (audioModalRoot != null) audioModalRoot.SetActive(true);
         }
@@ -485,6 +502,19 @@ namespace ArenaSurvival
             SoundManager.Instance?.SetMasterVolume(next);
             SyncVolumeUI(next);
             if (next > 0.005f) SoundManager.Instance?.PlayUiClick();
+        }
+
+        public void ToggleBgmMute()
+        {
+            if (SoundManager.Instance == null) return;
+            bool nowEnabled = SoundManager.Instance.ToggleBgmEnabled();
+            if (nowEnabled && SoundManager.Instance.MasterBgmVolume <= 0.005f)
+            {
+                SoundManager.Instance.SetBgmVolume(0.35f);
+            }
+
+            SyncBgmUI(SoundManager.Instance.MasterBgmVolume, SoundManager.Instance.IsBgmEnabled);
+            SoundManager.Instance.PlayUiClick();
         }
 
         public void PlayTestAudioSfx()
@@ -532,6 +562,13 @@ namespace ArenaSurvival
             SyncVolumeUI(value);
         }
 
+        private void HandleBgmSliderChanged(float value)
+        {
+            if (_syncingSliders) return;
+            SoundManager.Instance?.SetBgmVolume(value);
+            SyncBgmUI(value, SoundManager.Instance == null || SoundManager.Instance.IsBgmEnabled);
+        }
+
         private void SyncVolumeUI(float value)
         {
             _syncingSliders = true;
@@ -539,12 +576,29 @@ namespace ArenaSurvival
             if (lobbyVolumeSlider != null) lobbyVolumeSlider.value = value;
             if (pauseVolumeSlider != null) pauseVolumeSlider.value = value;
 
-            string pct = $"ÂM THANH  {Mathf.RoundToInt(value * 100f)}%";
+            string pct = $"HIỆU ỨNG  {Mathf.RoundToInt(value * 100f)}%";
             if (lobbyVolumeText != null) lobbyVolumeText.text = pct;
             if (pauseVolumeText != null) pauseVolumeText.text = pct;
             if (audioMuteButtonLabel != null)
             {
-                audioMuteButtonLabel.text = value <= 0.005f ? "BẬT ÂM THANH" : "TẮT ÂM THANH";
+                audioMuteButtonLabel.text = value <= 0.005f ? "BẬT HIỆU ỨNG" : "TẮT HIỆU ỨNG";
+            }
+            _syncingSliders = false;
+        }
+
+        private void SyncBgmUI(float value, bool enabled)
+        {
+            _syncingSliders = true;
+            float displayVal = enabled ? value : 0f;
+            if (lobbyBgmSlider != null) lobbyBgmSlider.value = value;
+            if (pauseBgmSlider != null) pauseBgmSlider.value = value;
+
+            string pct = enabled ? $"NHẠC NỀN  {Mathf.RoundToInt(displayVal * 100f)}%" : "NHẠC NỀN  TẮT";
+            if (lobbyBgmText != null) lobbyBgmText.text = pct;
+            if (pauseBgmText != null) pauseBgmText.text = pct;
+            if (audioBgmToggleButtonLabel != null)
+            {
+                audioBgmToggleButtonLabel.text = enabled ? "TẮT NHẠC NỀN" : "BẬT NHẠC NỀN";
             }
             _syncingSliders = false;
         }
