@@ -1,0 +1,22 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cb7493e8d80ee564382a4e0ee354f94e, type: 3}
+  m_Name: Upgrade_FireRate
+  m_EditorClassIdentifier: Assembly-CSharp::ArenaSurvival.UpgradeData
+  upgradeTitle: "B\u1EAFn Si\xEAu T\u1ED1c"
+  description: "T\u0103ng t\u1ED1c \u0111\u1ED9 nh\u1EA3 \u0111\u1EA1n \u0111\u1EC3 qu\xE9t s\u1EA1ch t\u1EEBng \u0111\u1EE3t Zombie \xE1p s\xE1t."
+  statBadge: "+20% T\u1ED0C B\u1EAEN"
+  icon: {fileID: 21300000, guid: 9071138522c77b340ab8245e2bde8345, type: 3}
+  accentColor: {r: 0.98, g: 0.8, b: 0.08, a: 1}
+  statType: 0
+  isPercentage: 1
+  value: 0.2
